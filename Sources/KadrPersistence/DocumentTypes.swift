@@ -511,6 +511,9 @@ public struct VideoClipData: Codable, Sendable, Equatable {
     public let transformAnimation: AnimationData<TransformData>?
     public let opacity: Double?
     public let opacityAnimation: AnimationData<Double>?
+    /// Effects, in order, when there are any. Added in 0.7; a document written with
+    /// effects says schema 2, so an older reader refuses it instead of dropping them.
+    public var effects: [EffectData]? = nil
 }
 
 public struct ImageClipData: Codable, Sendable, Equatable {
@@ -549,6 +552,9 @@ public struct ImageClipData: Codable, Sendable, Equatable {
     public let transformAnimation: AnimationData<TransformData>?
     public let opacity: Double?
     public let opacityAnimation: AnimationData<Double>?
+    /// Effects, in order, when there are any. Added in 0.7; a document written with
+    /// effects says schema 2, so an older reader refuses it instead of dropping them.
+    public var effects: [EffectData]? = nil
 }
 
 public struct TitleSequenceData: Codable, Sendable, Equatable {
@@ -586,6 +592,9 @@ public struct TitleSequenceData: Codable, Sendable, Equatable {
     public let transformAnimation: AnimationData<TransformData>?
     public let opacity: Double?
     public let opacityAnimation: AnimationData<Double>?
+    /// Effects, in order, when there are any. Added in 0.7; a document written with
+    /// effects says schema 2, so an older reader refuses it instead of dropping them.
+    public var effects: [EffectData]? = nil
 }
 
 public struct TransitionData: Codable, Sendable, Equatable {
@@ -621,6 +630,9 @@ public struct TrackData: Codable, Sendable, Equatable {
     public let startTime: TimeData?
     public let opacityFactor: Double
     public let clips: [ClipData]
+    /// Effects, in order, when there are any. Added in 0.7; a document written with
+    /// effects says schema 2, so an older reader refuses it instead of dropping them.
+    public var effects: [EffectData]? = nil
 }
 
 /// A clip, tagged by kind.
@@ -789,6 +801,9 @@ public struct VideoData: Codable, Sendable, Equatable {
     public let crop: CropData?
     public let quality: QualityData
     public let captions: [CaptionData]
+    /// Effects, in order, when there are any. Added in 0.7; a document written with
+    /// effects says schema 2, so an older reader refuses it instead of dropping them.
+    public var effects: [EffectData]? = nil
 }
 
 /// A saved composition.
@@ -804,7 +819,11 @@ public struct KadrDocument: Codable, Sendable, Equatable {
     /// Bumped only for changes an older reader cannot survive. Adding an optional
     /// field is not one: older readers ignore unknown keys, and this package's
     /// mirrors decode a missing optional as `nil`.
-    public static let currentSchema = 1
+    ///
+    /// Schema 2 (0.7) adds effects. A document is written as schema 2 only when it
+    /// holds effects, which a schema-1 reader would otherwise drop without a word;
+    /// every other document is still written as schema 1.
+    public static let currentSchema = 2
 
     public let schema: Int
     public let video: VideoData
