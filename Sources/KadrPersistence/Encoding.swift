@@ -29,6 +29,8 @@ public enum KadrCoding {
     struct EncodeContext {
         let images: (any ImageStore)?
         var lost: [Lossy] = []
+        /// Whether anything saved an effect, which makes the document schema 2.
+        var savesEffects = false
 
         mutating func note(_ kind: Lossy.Kind, at location: String) {
             lost.append(Lossy(kind: kind, location: location))
@@ -47,6 +49,7 @@ public enum KadrCoding {
     /// What decoding needs beyond the document.
     struct DecodeContext {
         let images: (any ImageStore)?
+        var effects: EffectRegistry = .standard
 
         func image(for token: String) throws -> PlatformImage {
             guard let images else {
@@ -81,7 +84,8 @@ public enum KadrCoding {
         if !context.lost.isEmpty && !allowingLoss {
             throw PersistenceError.lossyContent(context.lost)
         }
-        return KadrDocument(video: data)
+        // The lowest schema that holds it: only effects need 2.
+        return KadrDocument(schema: context.savesEffects ? 2 : 1, video: data)
     }
 
     /// What would be lost by saving `video`, without saving it.
@@ -95,13 +99,18 @@ public enum KadrCoding {
     }
 
     /// The composition a document describes.
-    public static func decode(_ document: KadrDocument, images: (any ImageStore)? = nil) throws -> Video {
+    ///
+    /// - Parameter effects: the effect types to open, beyond which an effect is kept
+    ///   as a ``PreservedEffect``. ``EffectRegistry/standard`` has kadr's own.
+    public static func decode(
+        _ document: KadrDocument, images: (any ImageStore)? = nil, effects: EffectRegistry = .standard
+    ) throws -> Video {
         guard document.schema <= KadrDocument.currentSchema else {
             throw PersistenceError.unsupportedSchema(
                 found: document.schema, supported: KadrDocument.currentSchema
             )
         }
-        return try video(from: document.video, DecodeContext(images: images))
+        return try video(from: document.video, DecodeContext(images: images, effects: effects))
     }
 
     /// JSON for `video`.
@@ -116,11 +125,13 @@ public enum KadrCoding {
     }
 
     /// The composition in `data`.
-    public static func video(from data: Data, images: (any ImageStore)? = nil) throws -> Video {
+    public static func video(
+        from data: Data, images: (any ImageStore)? = nil, effects: EffectRegistry = .standard
+    ) throws -> Video {
         let document: KadrDocument
         do { document = try JSONDecoder().decode(KadrDocument.self, from: data) }
         catch { throw PersistenceError.malformed(String(describing: error)) }
-        return try decode(document, images: images)
+        return try decode(document, images: images, effects: effects)
     }
 
     // MARK: - Composition
@@ -129,7 +140,7 @@ public enum KadrCoding {
         if video.multiInputCompositor != nil {
             context.note(.multiInputCompositor, at: "the composition")
         }
-        return VideoData(
+        var data = VideoData(
             clips: try video.clips.map { try clipData($0, &context) },
             audioTracks: video.audioTracks.map(audioTrackData),
             preset: presetData(video.preset),
@@ -140,6 +151,8 @@ public enum KadrCoding {
             quality: qualityData(video.quality),
             captions: video.captions.map { CaptionData(text: $0.text, timeRange: TimeRangeData($0.timeRange)) }
         )
+        data.effects = try effectsData(video.effects, at: "the composition", &context)
+        return data
     }
 
     static func video(from data: VideoData, _ context: DecodeContext) throws -> Video {
@@ -162,6 +175,7 @@ public enum KadrCoding {
         if !data.captions.isEmpty {
             video = video.captions(data.captions.map { Caption(text: $0.text, timeRange: $0.timeRange.range) })
         }
+        for effect in try effects(from: data.effects, context) { video = video.effect(effect) }
         return video
     }
 
@@ -170,20 +184,30 @@ public enum KadrCoding {
     static func clipData(_ clip: any Clip, _ context: inout EncodeContext) throws -> ClipData {
         switch clip {
         case let videoClip as VideoClip:
-            return .video(videoClipData(videoClip, &context))
+            var data = videoClipData(videoClip, &context)
+            data.effects = try effectsData(
+                videoClip.effects, at: describe(videoClip.clipID, fallback: "a clip in \(videoClip.url.lastPathComponent)"), &context
+            )
+            return .video(data)
         case let imageClip as ImageClip:
-            return .image(try imageClipData(imageClip, &context))
+            var data = try imageClipData(imageClip, &context)
+            data.effects = try effectsData(imageClip.effects, at: describe(imageClip.clipID, fallback: "an image clip"), &context)
+            return .image(data)
         case let title as TitleSequence:
-            return .title(titleSequenceData(title, &context))
+            var data = titleSequenceData(title, &context)
+            data.effects = try effectsData(title.effects, at: describe(title.clipID, fallback: "the title “\(title.text.prefix(24))”"), &context)
+            return .title(data)
         case let transition as Transition:
             return .transition(transitionData(transition))
         case let track as Track:
-            return .track(TrackData(
+            var data = TrackData(
                 name: track.name,
                 startTime: track.startTime.map(TimeData.init),
                 opacityFactor: track.opacityFactor,
                 clips: try track.clips.map { try clipData($0, &context) }
-            ))
+            )
+            data.effects = try effectsData(track.effects, at: track.name.map { "the track “\($0)”" } ?? "a track", &context)
+            return .track(data)
         default:
             throw PersistenceError.unsupportedClip(String(describing: type(of: clip)))
         }
@@ -191,9 +215,18 @@ public enum KadrCoding {
 
     static func clip(from data: ClipData, _ context: DecodeContext) throws -> any Clip {
         switch data {
-        case let .video(v):      return try videoClip(from: v)
-        case let .image(i):      return try imageClip(from: i, context)
-        case let .title(t):      return try titleSequence(from: t)
+        case let .video(v):
+            var clip = try videoClip(from: v)
+            for effect in try effects(from: v.effects, context) { clip = clip.effect(effect) }
+            return clip
+        case let .image(i):
+            var clip = try imageClip(from: i, context)
+            for effect in try effects(from: i.effects, context) { clip = clip.effect(effect) }
+            return clip
+        case let .title(t):
+            var title = try titleSequence(from: t)
+            for effect in try effects(from: t.effects, context) { title = title.effect(effect) }
+            return title
         case let .transition(t): return transition(from: t)
         case let .track(t):
             let inner = try t.clips.map { try clip(from: $0, context) }
@@ -201,6 +234,7 @@ public enum KadrCoding {
                 for c in inner { c }
             }
             if t.opacityFactor != 1.0 { track = track.opacity(t.opacityFactor) }
+            for effect in try effects(from: t.effects, context) { track = track.effect(effect) }
             return track
         }
     }

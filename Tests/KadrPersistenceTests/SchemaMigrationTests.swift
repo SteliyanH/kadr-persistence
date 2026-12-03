@@ -135,21 +135,31 @@ struct SchemaMigrationTests {
 
     // MARK: - The current state of the registry
 
-    @Test("No migrations are registered, because none has been needed")
-    func nothingIsRegisteredYet() {
-        // Not a placeholder: this asserts the format's actual history. Every
-        // change so far has been an added optional field, which older readers
-        // decode as nil. If a step is ever registered, this fails and whoever
-        // added it has to say so here.
-        #expect(SchemaMigrator.registered.isEmpty)
-        #expect(KadrDocument.currentSchema == 1)
+    @Test("The registry is the format's history: one step, 1 to 2, for effects")
+    func registryIsTheHistory() throws {
+        // Not a placeholder: this asserts the format's actual history. Every change
+        // before 0.7 was an added optional field, which older readers decode as nil.
+        // 0.7 added effects, which a schema-1 reader would drop without a word, so a
+        // document with effects says schema 2. Schema 2 only adds, so the step is the
+        // identity. If another step is registered, this fails and whoever added it
+        // has to say so here.
+        #expect(SchemaMigrator.registered.map { [$0.from, $0.to] } == [[1, 2]])
+        #expect(KadrDocument.currentSchema == 2)
+        let object: [String: Any] = ["schema": 1, "video": ["clips": []]]
+        let migrated = try SchemaMigrator.registered[0].apply(object)
+        #expect((migrated["video"] as? [String: Any])?.isEmpty == false)
     }
 
-    @Test("A real schema-1 document passes through the empty chain unchanged")
+    @Test("A real schema-1 document migrates to 2 with only its schema changed")
     func realDocumentPassesThrough() throws {
         let video = Video { VideoClip(url: URL(fileURLWithPath: "/tmp/a.mov")).trimmed(to: 0...3) }
         let original = try KadrCoding.data(for: video)
         let migrated = try SchemaMigrator.migrate(data: original)
-        #expect(migrated == original)
+        var before = try #require(try JSONSerialization.jsonObject(with: original) as? [String: Any])
+        let after = try #require(try JSONSerialization.jsonObject(with: migrated) as? [String: Any])
+        #expect(before["schema"] as? Int == 1)
+        #expect(after["schema"] as? Int == 2)
+        before["schema"] = 2
+        #expect(NSDictionary(dictionary: before).isEqual(to: after))
     }
 }

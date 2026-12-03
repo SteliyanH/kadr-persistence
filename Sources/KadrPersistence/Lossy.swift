@@ -34,6 +34,9 @@ public struct Lossy: Sendable, Equatable, Hashable {
         case customTimingFunction
         /// An overlay text animation.
         case textAnimation
+        /// A ``Kadr/VideoEffect`` that isn't an ``Kadr/IdentifiedEffect``, so it can't
+        /// say what it is or encode itself. Added in 0.7.
+        case effect
         /// An image with no identity the document could record — no ``ImageStore``
         /// was supplied, so there is nothing to write but the pixels themselves.
         case image
@@ -63,6 +66,8 @@ public struct Lossy: Sendable, Equatable, Hashable {
             return "A text animation on \(location) can't be saved — it's code, not data."
         case .image:
             return "An image on \(location) can't be saved, because nothing records where it came from."
+        case .effect:
+            return "An effect on \(location) can't be saved — it doesn't say what it is (it isn't an IdentifiedEffect)."
         }
     }
 }

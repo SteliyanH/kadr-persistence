@@ -49,6 +49,13 @@ if losses.isEmpty {
 - ``KadrCoding``
 - ``KadrDocument``
 
+### Effects
+
+- ``EffectRegistry``
+- ``PreservedEffect``
+- ``EffectData``
+- ``JSONValue``
+
 ### When something can't be saved
 
 - ``Lossy``

@@ -1,5 +1,7 @@
+import CoreImage
 import Foundation
 import Kadr
+import KadrPersistence
 
 // The names the README snippets use, standing in for an app's own state. The
 // files do not need to exist: the snippets are compiled, never run.
@@ -19,3 +21,16 @@ func save() throws {}
 
 /// The app's own way of putting sentences in front of the user.
 func show(_ messages: [String]) {}
+
+/// A saved project's bytes, for the snippets that open one.
+var data: Data { Data() }
+
+/// An app's own effect, for the snippet that registers one.
+struct FilmGrain: IdentifiedEffect, VideoEffectRenderer {
+    static let typeID: EffectTypeID = "com.example.grain"
+    var amount = 0.1
+    func render(_ image: CIImage, context: EffectContext) -> CIImage { image }
+}
+
+/// The app's image store, for the snippets that open a project.
+var store: FileImageStore { try! FileImageStore(directory: mediaDirectory) }

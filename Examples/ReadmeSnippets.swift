@@ -40,8 +40,16 @@ func readmeSnippet4() async throws {
     _ = data
 }
 
-// README.md:90
+// README.md:86
 func readmeSnippet5() async throws {
+    var effects = EffectRegistry.standard          // kadr's own
+    effects.register(FilmGrain.self)
+    let video = try KadrCoding.video(from: data, images: store, effects: effects)
+    _ = video
+}
+
+// README.md:111
+func readmeSnippet6() async throws {
     let images = try FileImageStore(directory: mediaDirectory)
     let data = try KadrCoding.data(for: video, images: images)
     let restored = try KadrCoding.video(from: data, images: images)
