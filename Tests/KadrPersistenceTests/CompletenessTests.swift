@@ -50,7 +50,7 @@ struct CompletenessTests {
     func videoIsComplete() {
         check(
             Video { VideoClip(url: URL(fileURLWithPath: "/tmp/a.mov")) },
-            encoded: ["clips", "audioTracks", "preset", "overlays", "crop", "quality", "captions"],
+            encoded: ["clips", "audioTracks", "preset", "overlays", "crop", "quality", "captions", "effects"],
             deliberatelyNotEncoded: [
                 // Code, not data. Reported as Lossy rather than dropped.
                 "multiInputCompositor",
@@ -74,7 +74,7 @@ struct CompletenessTests {
                 "url", "trimRange", "isReversed", "isMuted", "volumeLevel",
                 "replacementAudioURL", "speedRate", "speedCurve", "filters",
                 "filterIDs", "filterAnimations", "clipID", "startTime", "transform",
-                "transformAnimation", "opacity", "opacityAnimation",
+                "transformAnimation", "opacity", "opacityAnimation", "effects",
             ],
             deliberatelyNotEncoded: [
                 "compositors",   // code, reported as Lossy
@@ -100,7 +100,7 @@ struct CompletenessTests {
     func trackIsComplete() {
         check(
             Track(at: .zero, name: "t") { VideoClip(url: URL(fileURLWithPath: "/tmp/a.mov")) },
-            encoded: ["clips", "startTime", "name", "opacityFactor"],
+            encoded: ["clips", "startTime", "name", "opacityFactor", "effects"],
             "Track"
         )
     }
@@ -111,7 +111,7 @@ struct CompletenessTests {
             ImageClip(TestImages.solid(), duration: 3.0),
             encoded: [
                 "image", "backgroundColor", "audioURL", "clipID", "startTime",
-                "transform", "transformAnimation", "opacity", "opacityAnimation",
+                "transform", "transformAnimation", "opacity", "opacityAnimation", "effects",
                 "_duration",   // storage behind the computed `duration`; encoded as `duration`
             ],
             "ImageClip"
@@ -124,7 +124,7 @@ struct CompletenessTests {
             TitleSequence("Hi", duration: 2.0),
             encoded: [
                 "text", "style", "backgroundColor", "clipID", "startTime",
-                "transform", "transformAnimation", "opacity", "opacityAnimation",
+                "transform", "transformAnimation", "opacity", "opacityAnimation", "effects",
                 "_duration",   // storage behind the computed `duration`; encoded as `duration`
             ],
             "TitleSequence"

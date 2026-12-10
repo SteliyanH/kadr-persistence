@@ -59,7 +59,10 @@ public struct SchemaMigration: Sendable {
 public enum SchemaMigrator {
 
     /// The steps this version knows, in order. Empty until a change needs one.
-    public static let registered: [SchemaMigration] = []
+    public static let registered: [SchemaMigration] = [
+        // Schema 2 only adds optional effects, so a schema-1 document is already valid.
+        SchemaMigration(from: 1, to: 2) { $0 },
+    ]
 
     /// Migrate `object` up to `target`, applying each step in turn.
     ///

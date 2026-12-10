@@ -66,7 +66,7 @@ And save anyway when the user says so:
 let data = try KadrCoding.data(for: video, allowingLoss: true)
 ```
 
-Five things cannot be represented, and all five are reported rather than dropped:
+Six things cannot be represented, and all six are reported rather than dropped:
 
 | What | Why |
 |---|---|
@@ -75,6 +75,27 @@ Five things cannot be represented, and all five are reported rather than dropped
 | `TimingFunction.custom` | an easing closure |
 | A custom `TextAnimation` on an overlay | a conformer other than kadr's `FadeIn`, `SlideIn` and `ScaleUp`, which are stored |
 | A `PlatformImage` with no `ImageStore` | pixels with no identity to write down |
+| A `VideoEffect` that isn't an `IdentifiedEffect` | it can't say what it is or encode itself |
+
+## Effects
+
+kadr 1.5's effects are saved: kadr's crop (`CropEffect`) and mask (`MaskEffect`,
+through your `ImageStore`), and any effect that is an `IdentifiedEffect`, which
+names its type and encodes itself. To open your own effects, register them:
+
+```swift
+var effects = EffectRegistry.standard          // kadr's own
+effects.register(FilmGrain.self)
+let video = try KadrCoding.video(from: data, images: store, effects: effects)
+```
+
+An effect the registry doesn't know, saved by another app or a newer version, is
+**kept**, not dropped: it opens as a `PreservedEffect` that draws nothing, and saving
+writes it back exactly as it was read.
+
+A document with effects says schema 2, so an app on 0.6, which would drop them
+without a word, refuses to open it. Every other document is still schema 1, which
+0.6 opens as before.
 
 ## Images
 
@@ -125,9 +146,9 @@ cannot destroy a project.
 ## What is stored
 
 Everything else. Clips (video, image, title, transition, and nested tracks), trims,
-speed and speed curves, filters **with their identities**, transforms, opacity and
-its animations, audio tracks with ramps and pitch algorithm, overlays, crop,
-captions, preset, and export quality.
+speed and speed curves, filters **with their identities**, effects on clips, tracks
+and the composition, transforms, opacity and its animations, audio tracks with ramps
+and pitch algorithm, overlays, crop, captions, preset, and export quality.
 
 That list is enforced, not asserted: `CompletenessTests` reflects over each kadr
 type and fails when it grows a stored property this package hasn't been taught to
@@ -138,7 +159,7 @@ and it caught six missing fields on its first run.
 
 <!-- readme-snippets: skip -->
 ```swift
-.package(url: "https://github.com/SteliyanH/kadr-persistence.git", .upToNextMinor(from: "0.6.1"))
+.package(url: "https://github.com/SteliyanH/kadr-persistence.git", .upToNextMinor(from: "0.7.0"))
 ```
 
 > **Use `.upToNextMinor`, not `from:`.** `from:` means `.upToNextMajor`, and SwiftPM
@@ -148,7 +169,7 @@ and it caught six missing fields on its first run.
 
 ## Requirements
 
-Xcode 26 (Swift 6.2) · iOS 17 · macOS 14 · tvOS 17 · visionOS 1 · kadr 1.0+
+Xcode 26 (Swift 6.2) · iOS 17 · macOS 14 · tvOS 17 · visionOS 1 · kadr 1.5+
 
 ## Support
 

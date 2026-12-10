@@ -6,6 +6,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-10
+
+Requires kadr 1.5.
+
+### Added
+
+- **Effects are saved.** kadr 1.5's `VideoEffect`s on clips, image clips, titles,
+  tracks and the composition are written to the document and opened again:
+  kadr's crop (`CropEffect`) and mask (`MaskEffect`, through the `ImageStore`), and
+  any `IdentifiedEffect`, which names its type and encodes itself.
+- **`EffectRegistry`** says which effect types a document can be opened with:
+  `EffectRegistry.standard` has kadr's own, and `register(_:)` adds yours. Pass it
+  to `KadrCoding.decode` or `KadrCoding.video(from:)`.
+- **`PreservedEffect`**: an effect the registry doesn't know is kept, not dropped.
+  It draws nothing, and saving writes it back exactly as it was read, so a project
+  survives a round trip through an app that lacks one of its effects.
+- **`Lossy.Kind.effect`**: an effect that isn't an `IdentifiedEffect` is reported,
+  as code always has been.
+
+### Changed
+
+- **Schema 2.** A document with effects says schema 2, so a 0.6 reader, which
+  would drop the effects without a word, refuses it. A document without effects
+  is still written as schema 1, byte for byte as before. `SchemaMigrator` has
+  its first step, 1 to 2, which changes nothing but the number.
+
 ## [0.6.1] - 2026-11-27
 
 ### Changed
