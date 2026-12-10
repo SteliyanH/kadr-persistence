@@ -11,7 +11,7 @@ let package = Package(
     ],
     dependencies: [
         // Until kadr 1.5 is released: effects need its API. Switch to from: "1.5.0" before releasing.
-        .package(url: "https://github.com/SteliyanH/kadr.git", branch: "develop"),
+        .package(url: "https://github.com/SteliyanH/kadr.git", from: "1.5.0"),
     ],
     targets: [
         .target(
