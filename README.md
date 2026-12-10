@@ -159,7 +159,7 @@ and it caught six missing fields on its first run.
 
 <!-- readme-snippets: skip -->
 ```swift
-.package(url: "https://github.com/SteliyanH/kadr-persistence.git", .upToNextMinor(from: "0.6.1"))
+.package(url: "https://github.com/SteliyanH/kadr-persistence.git", .upToNextMinor(from: "0.7.0"))
 ```
 
 > **Use `.upToNextMinor`, not `from:`.** `from:` means `.upToNextMajor`, and SwiftPM
@@ -169,7 +169,7 @@ and it caught six missing fields on its first run.
 
 ## Requirements
 
-Xcode 26 (Swift 6.2) · iOS 17 · macOS 14 · tvOS 17 · visionOS 1 · kadr 1.0+
+Xcode 26 (Swift 6.2) · iOS 17 · macOS 14 · tvOS 17 · visionOS 1 · kadr 1.5+
 
 ## Support
 
