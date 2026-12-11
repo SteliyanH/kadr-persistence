@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+### Added
+
+- **Freeze frames are saved.** kadr 1.6's `VideoClip.freeze(at:for:)` holds are
+  written as `freezeFrames` on the clip and restored with `freezeFrames(_:)`. A
+  document holding one says schema 3, so 0.7, which would drop them, refuses it;
+  every other document keeps the schema it had. A 2-to-3 migration step is
+  registered (the identity: schema 3 only adds).
+
 ## [0.7.0] - 2026-12-10
 
 Requires kadr 1.5.

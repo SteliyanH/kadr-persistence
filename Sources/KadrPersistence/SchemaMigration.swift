@@ -62,6 +62,8 @@ public enum SchemaMigrator {
     public static let registered: [SchemaMigration] = [
         // Schema 2 only adds optional effects, so a schema-1 document is already valid.
         SchemaMigration(from: 1, to: 2) { $0 },
+        // Schema 3 only adds optional freeze frames, so a schema-2 document is already valid.
+        SchemaMigration(from: 2, to: 3) { $0 },
     ]
 
     /// Migrate `object` up to `target`, applying each step in turn.

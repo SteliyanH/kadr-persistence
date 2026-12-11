@@ -33,6 +33,17 @@ public struct TimeData: Codable, Sendable, Equatable {
     public var time: CMTime { CMTime(value: value, timescale: timescale) }
 }
 
+/// A frame held still partway through a clip: kadr's `FreezeFrame`. Added in 0.8.
+public struct FreezeFrameData: Codable, Sendable, Equatable {
+    public let time: TimeData
+    public let duration: TimeData
+
+    public init(time: TimeData, duration: TimeData) {
+        self.time = time
+        self.duration = duration
+    }
+}
+
 public struct TimeRangeData: Codable, Sendable, Equatable {
     public let start: TimeData
     public let duration: TimeData
@@ -514,6 +525,10 @@ public struct VideoClipData: Codable, Sendable, Equatable {
     /// Effects, in order, when there are any. Added in 0.7; a document written with
     /// effects says schema 2, so an older reader refuses it instead of dropping them.
     public var effects: [EffectData]? = nil
+    /// Freeze frames, in the order they were added, when there are any. Added in 0.8;
+    /// a document written with them says schema 3, so an older reader refuses it
+    /// instead of dropping them.
+    public var freezeFrames: [FreezeFrameData]? = nil
 }
 
 public struct ImageClipData: Codable, Sendable, Equatable {
@@ -823,7 +838,10 @@ public struct KadrDocument: Codable, Sendable, Equatable {
     /// Schema 2 (0.7) adds effects. A document is written as schema 2 only when it
     /// holds effects, which a schema-1 reader would otherwise drop without a word;
     /// every other document is still written as schema 1.
-    public static let currentSchema = 2
+    ///
+    /// Schema 3 (0.8) adds freeze frames, on the same terms: only a document holding
+    /// one is written as schema 3.
+    public static let currentSchema = 3
 
     public let schema: Int
     public let video: VideoData

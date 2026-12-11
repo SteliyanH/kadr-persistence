@@ -48,7 +48,7 @@ func readmeSnippet5() async throws {
     _ = video
 }
 
-// README.md:111
+// README.md:112
 func readmeSnippet6() async throws {
     let images = try FileImageStore(directory: mediaDirectory)
     let data = try KadrCoding.data(for: video, images: images)

@@ -75,6 +75,7 @@ struct CompletenessTests {
                 "replacementAudioURL", "speedRate", "speedCurve", "filters",
                 "filterIDs", "filterAnimations", "clipID", "startTime", "transform",
                 "transformAnimation", "opacity", "opacityAnimation", "effects",
+                "freezeFrames",
             ],
             deliberatelyNotEncoded: [
                 "compositors",   // code, reported as Lossy
