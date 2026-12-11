@@ -31,6 +31,8 @@ public enum KadrCoding {
         var lost: [Lossy] = []
         /// Whether anything saved an effect, which makes the document schema 2.
         var savesEffects = false
+        /// Whether a clip saved a freeze frame, which makes the document schema 3.
+        var savesFreezeFrames = false
 
         mutating func note(_ kind: Lossy.Kind, at location: String) {
             lost.append(Lossy(kind: kind, location: location))
@@ -84,8 +86,9 @@ public enum KadrCoding {
         if !context.lost.isEmpty && !allowingLoss {
             throw PersistenceError.lossyContent(context.lost)
         }
-        // The lowest schema that holds it: only effects need 2.
-        return KadrDocument(schema: context.savesEffects ? 2 : 1, video: data)
+        // The lowest schema that holds it: freeze frames need 3, effects 2.
+        let schema = context.savesFreezeFrames ? 3 : context.savesEffects ? 2 : 1
+        return KadrDocument(schema: schema, video: data)
     }
 
     /// What would be lost by saving `video`, without saving it.
@@ -188,6 +191,12 @@ public enum KadrCoding {
             data.effects = try effectsData(
                 videoClip.effects, at: describe(videoClip.clipID, fallback: "a clip in \(videoClip.url.lastPathComponent)"), &context
             )
+            if !videoClip.freezeFrames.isEmpty {
+                data.freezeFrames = videoClip.freezeFrames.map {
+                    FreezeFrameData(time: TimeData($0.time), duration: TimeData($0.duration))
+                }
+                context.savesFreezeFrames = true
+            }
             return .video(data)
         case let imageClip as ImageClip:
             var data = try imageClipData(imageClip, &context)
@@ -218,6 +227,9 @@ public enum KadrCoding {
         case let .video(v):
             var clip = try videoClip(from: v)
             for effect in try effects(from: v.effects, context) { clip = clip.effect(effect) }
+            if let freezes = v.freezeFrames {
+                clip = clip.freezeFrames(freezes.map { FreezeFrame(time: $0.time.time, duration: $0.duration.time) })
+            }
             return clip
         case let .image(i):
             var clip = try imageClip(from: i, context)

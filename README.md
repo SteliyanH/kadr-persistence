@@ -95,7 +95,8 @@ writes it back exactly as it was read.
 
 A document with effects says schema 2, so an app on 0.6, which would drop them
 without a word, refuses to open it. Every other document is still schema 1, which
-0.6 opens as before.
+0.6 opens as before. Freeze frames (kadr 1.6) work the same way: a document with one
+says schema 3, which 0.7 refuses.
 
 ## Images
 
@@ -146,7 +147,7 @@ cannot destroy a project.
 ## What is stored
 
 Everything else. Clips (video, image, title, transition, and nested tracks), trims,
-speed and speed curves, filters **with their identities**, effects on clips, tracks
+speed and speed curves, freeze frames, filters **with their identities**, effects on clips, tracks
 and the composition, transforms, opacity and its animations, audio tracks with ramps
 and pitch algorithm, overlays, crop, captions, preset, and export quality.
 
