@@ -95,8 +95,8 @@ writes it back exactly as it was read.
 
 A document with effects says schema 2, so an app on 0.6, which would drop them
 without a word, refuses to open it. Every other document is still schema 1, which
-0.6 opens as before. Freeze frames and blend modes (kadr 1.6) work the same way: a
-document with either says schema 3, which 0.7 refuses.
+0.6 opens as before. kadr 1.6's freeze frames, blend modes, regions and fitted clips
+work the same way: a document with any of them says schema 3, which 0.7 refuses.
 
 ## Images
 
@@ -148,7 +148,7 @@ cannot destroy a project.
 
 Everything else. Clips (video, image, title, transition, and nested tracks), trims,
 speed and speed curves, freeze frames, filters **with their identities**, effects on clips, tracks
-and the composition, transforms, opacity and its animations, blend modes, audio tracks with ramps
+and the composition, transforms, opacity and its animations, blend modes, regions and fits, audio tracks with ramps
 and pitch algorithm, overlays, crop, captions, preset, and export quality.
 
 That list is enforced, not asserted: `CompletenessTests` reflects over each kadr
