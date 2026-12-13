@@ -529,6 +529,9 @@ public struct VideoClipData: Codable, Sendable, Equatable {
     /// a document written with them says schema 3, so an older reader refuses it
     /// instead of dropping them.
     public var freezeFrames: [FreezeFrameData]? = nil
+    /// How the clip mixes with the layers below it, a `BlendMode` raw value, when it
+    /// has one. Added in 0.8, with schema 3.
+    public var blendMode: String? = nil
 }
 
 public struct ImageClipData: Codable, Sendable, Equatable {
@@ -570,6 +573,9 @@ public struct ImageClipData: Codable, Sendable, Equatable {
     /// Effects, in order, when there are any. Added in 0.7; a document written with
     /// effects says schema 2, so an older reader refuses it instead of dropping them.
     public var effects: [EffectData]? = nil
+    /// How the clip mixes with the layers below it, a `BlendMode` raw value, when it
+    /// has one. Added in 0.8, with schema 3.
+    public var blendMode: String? = nil
 }
 
 public struct TitleSequenceData: Codable, Sendable, Equatable {
@@ -648,6 +654,9 @@ public struct TrackData: Codable, Sendable, Equatable {
     /// Effects, in order, when there are any. Added in 0.7; a document written with
     /// effects says schema 2, so an older reader refuses it instead of dropping them.
     public var effects: [EffectData]? = nil
+    /// How the track's clips mix with the layers below them, a `BlendMode` raw
+    /// value, when it has one. Added in 0.8, with schema 3.
+    public var blendMode: String? = nil
 }
 
 /// A clip, tagged by kind.
@@ -839,8 +848,8 @@ public struct KadrDocument: Codable, Sendable, Equatable {
     /// holds effects, which a schema-1 reader would otherwise drop without a word;
     /// every other document is still written as schema 1.
     ///
-    /// Schema 3 (0.8) adds freeze frames, on the same terms: only a document holding
-    /// one is written as schema 3.
+    /// Schema 3 (0.8) adds kadr 1.6's freeze frames and blend modes, on the same
+    /// terms: only a document holding one is written as schema 3.
     public static let currentSchema = 3
 
     public let schema: Int

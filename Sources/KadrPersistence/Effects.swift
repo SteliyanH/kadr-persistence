@@ -88,10 +88,12 @@ public struct EffectRegistry: Sendable {
 
     public init() {}
 
-    /// kadr's own: ``Kadr/CropEffect``. (``Kadr/MaskEffect`` is read from its image.)
+    /// kadr's own: ``Kadr/CropEffect`` and ``Kadr/ShapeMaskEffect``. (``Kadr/MaskEffect``
+    /// is read from its image.)
     public static var standard: EffectRegistry {
         var registry = EffectRegistry()
         registry.register(CropEffect.self)
+        registry.register(ShapeMaskEffect.self)
         return registry
     }
 

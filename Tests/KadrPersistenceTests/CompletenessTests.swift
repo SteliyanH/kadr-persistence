@@ -75,7 +75,7 @@ struct CompletenessTests {
                 "replacementAudioURL", "speedRate", "speedCurve", "filters",
                 "filterIDs", "filterAnimations", "clipID", "startTime", "transform",
                 "transformAnimation", "opacity", "opacityAnimation", "effects",
-                "freezeFrames",
+                "freezeFrames", "blendMode",
             ],
             deliberatelyNotEncoded: [
                 "compositors",   // code, reported as Lossy
@@ -101,7 +101,7 @@ struct CompletenessTests {
     func trackIsComplete() {
         check(
             Track(at: .zero, name: "t") { VideoClip(url: URL(fileURLWithPath: "/tmp/a.mov")) },
-            encoded: ["clips", "startTime", "name", "opacityFactor", "effects"],
+            encoded: ["clips", "startTime", "name", "opacityFactor", "effects", "blendMode"],
             "Track"
         )
     }
@@ -113,6 +113,7 @@ struct CompletenessTests {
             encoded: [
                 "image", "backgroundColor", "audioURL", "clipID", "startTime",
                 "transform", "transformAnimation", "opacity", "opacityAnimation", "effects",
+                "blendMode",
                 "_duration",   // storage behind the computed `duration`; encoded as `duration`
             ],
             "ImageClip"
