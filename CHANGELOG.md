@@ -13,6 +13,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
   document holding one says schema 3, so 0.7, which would drop them, refuses it;
   every other document keeps the schema it had. A 2-to-3 migration step is
   registered (the identity: schema 3 only adds).
+- **Blend modes are saved.** kadr 1.6's `.blendMode(_:)` on a `VideoClip`,
+  `ImageClip` or `Track` is written as `blendMode` and restored. Like a freeze
+  frame, it makes the document schema 3. A mode this version of kadr doesn't know
+  fails to open with `PersistenceError.malformed` instead of opening as normal.
+- **Shape masks open.** `EffectRegistry.standard` registers kadr 1.6's
+  `ShapeMaskEffect`, so `.mask(.circle)` and the other shapes come back without
+  registering anything. It is an effect, so it needs only schema 2.
 
 ## [0.7.0] - 2026-12-10
 

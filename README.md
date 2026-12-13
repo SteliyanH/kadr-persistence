@@ -79,8 +79,8 @@ Six things cannot be represented, and all six are reported rather than dropped:
 
 ## Effects
 
-kadr 1.5's effects are saved: kadr's crop (`CropEffect`) and mask (`MaskEffect`,
-through your `ImageStore`), and any effect that is an `IdentifiedEffect`, which
+kadr 1.5's effects are saved: kadr's crop (`CropEffect`), mask (`MaskEffect`,
+through your `ImageStore`) and, from kadr 1.6, shape mask (`ShapeMaskEffect`), and any effect that is an `IdentifiedEffect`, which
 names its type and encodes itself. To open your own effects, register them:
 
 ```swift
@@ -95,8 +95,8 @@ writes it back exactly as it was read.
 
 A document with effects says schema 2, so an app on 0.6, which would drop them
 without a word, refuses to open it. Every other document is still schema 1, which
-0.6 opens as before. Freeze frames (kadr 1.6) work the same way: a document with one
-says schema 3, which 0.7 refuses.
+0.6 opens as before. Freeze frames and blend modes (kadr 1.6) work the same way: a
+document with either says schema 3, which 0.7 refuses.
 
 ## Images
 
@@ -148,7 +148,7 @@ cannot destroy a project.
 
 Everything else. Clips (video, image, title, transition, and nested tracks), trims,
 speed and speed curves, freeze frames, filters **with their identities**, effects on clips, tracks
-and the composition, transforms, opacity and its animations, audio tracks with ramps
+and the composition, transforms, opacity and its animations, blend modes, audio tracks with ramps
 and pitch algorithm, overlays, crop, captions, preset, and export quality.
 
 That list is enforced, not asserted: `CompletenessTests` reflects over each kadr

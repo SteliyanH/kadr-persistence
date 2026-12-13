@@ -31,8 +31,16 @@ public enum KadrCoding {
         var lost: [Lossy] = []
         /// Whether anything saved an effect, which makes the document schema 2.
         var savesEffects = false
-        /// Whether a clip saved a freeze frame, which makes the document schema 3.
-        var savesFreezeFrames = false
+        /// Whether anything saved a kadr 1.6 feature (a freeze frame or a blend
+        /// mode), which makes the document schema 3.
+        var savesSchema3 = false
+
+        /// `mode`'s raw value, noting that it needs schema 3; `nil` for none.
+        mutating func blendMode(_ mode: BlendMode?) -> String? {
+            guard let mode else { return nil }
+            savesSchema3 = true
+            return mode.rawValue
+        }
 
         mutating func note(_ kind: Lossy.Kind, at location: String) {
             lost.append(Lossy(kind: kind, location: location))
@@ -86,8 +94,8 @@ public enum KadrCoding {
         if !context.lost.isEmpty && !allowingLoss {
             throw PersistenceError.lossyContent(context.lost)
         }
-        // The lowest schema that holds it: freeze frames need 3, effects 2.
-        let schema = context.savesFreezeFrames ? 3 : context.savesEffects ? 2 : 1
+        // The lowest schema that holds it: freeze frames and blend modes need 3, effects 2.
+        let schema = context.savesSchema3 ? 3 : context.savesEffects ? 2 : 1
         return KadrDocument(schema: schema, video: data)
     }
 
@@ -195,12 +203,14 @@ public enum KadrCoding {
                 data.freezeFrames = videoClip.freezeFrames.map {
                     FreezeFrameData(time: TimeData($0.time), duration: TimeData($0.duration))
                 }
-                context.savesFreezeFrames = true
+                context.savesSchema3 = true
             }
+            data.blendMode = context.blendMode(videoClip.blendMode)
             return .video(data)
         case let imageClip as ImageClip:
             var data = try imageClipData(imageClip, &context)
             data.effects = try effectsData(imageClip.effects, at: describe(imageClip.clipID, fallback: "an image clip"), &context)
+            data.blendMode = context.blendMode(imageClip.blendMode)
             return .image(data)
         case let title as TitleSequence:
             var data = titleSequenceData(title, &context)
@@ -216,6 +226,7 @@ public enum KadrCoding {
                 clips: try track.clips.map { try clipData($0, &context) }
             )
             data.effects = try effectsData(track.effects, at: track.name.map { "the track “\($0)”" } ?? "a track", &context)
+            data.blendMode = context.blendMode(track.blendMode)
             return .track(data)
         default:
             throw PersistenceError.unsupportedClip(String(describing: type(of: clip)))
@@ -230,10 +241,12 @@ public enum KadrCoding {
             if let freezes = v.freezeFrames {
                 clip = clip.freezeFrames(freezes.map { FreezeFrame(time: $0.time.time, duration: $0.duration.time) })
             }
+            if let mode = try blendMode(from: v.blendMode) { clip = clip.blendMode(mode) }
             return clip
         case let .image(i):
             var clip = try imageClip(from: i, context)
             for effect in try effects(from: i.effects, context) { clip = clip.effect(effect) }
+            if let mode = try blendMode(from: i.blendMode) { clip = clip.blendMode(mode) }
             return clip
         case let .title(t):
             var title = try titleSequence(from: t)
@@ -247,8 +260,19 @@ public enum KadrCoding {
             }
             if t.opacityFactor != 1.0 { track = track.opacity(t.opacityFactor) }
             for effect in try effects(from: t.effects, context) { track = track.effect(effect) }
+            if let mode = try blendMode(from: t.blendMode) { track = track.blendMode(mode) }
             return track
         }
+    }
+
+    /// The blend mode `raw` names. One this kadr doesn't know is an error rather
+    /// than `normal`, which would open the project looking different.
+    static func blendMode(from raw: String?) throws -> BlendMode? {
+        guard let raw else { return nil }
+        guard let mode = BlendMode(rawValue: raw) else {
+            throw PersistenceError.malformed("A clip has a blend mode this version doesn't know: “\(raw)”.")
+        }
+        return mode
     }
 
     // MARK: - Video clips
