@@ -42,6 +42,27 @@ public enum KadrCoding {
             return mode.rawValue
         }
 
+        /// `region` as written, noting that it needs schema 3; `nil` for none.
+        mutating func region(_ region: Region?) -> RegionData? {
+            guard let region else { return nil }
+            savesSchema3 = true
+            return RegionData(
+                x: region.x, y: region.y, width: region.width, height: region.height,
+                inset: region.inset == 0 ? nil : region.inset
+            )
+        }
+
+        /// `fit` as written, noting that it needs schema 3; `nil` for a clip that fills.
+        mutating func fitBackground(_ fit: FitBackground?) -> FitBackgroundData? {
+            guard let fit else { return nil }
+            savesSchema3 = true
+            switch fit {
+            case .clear: return FitBackgroundData(kind: "clear")
+            case .color(let color): return FitBackgroundData(kind: "color", color: KadrCoding.colorData(color))
+            case .blur(let radius): return FitBackgroundData(kind: "blur", radius: radius)
+            }
+        }
+
         mutating func note(_ kind: Lossy.Kind, at location: String) {
             lost.append(Lossy(kind: kind, location: location))
         }
@@ -206,11 +227,15 @@ public enum KadrCoding {
                 context.savesSchema3 = true
             }
             data.blendMode = context.blendMode(videoClip.blendMode)
+            data.region = context.region(videoClip.region)
+            data.fitBackground = context.fitBackground(videoClip.fitBackground)
             return .video(data)
         case let imageClip as ImageClip:
             var data = try imageClipData(imageClip, &context)
             data.effects = try effectsData(imageClip.effects, at: describe(imageClip.clipID, fallback: "an image clip"), &context)
             data.blendMode = context.blendMode(imageClip.blendMode)
+            data.region = context.region(imageClip.region)
+            data.fitBackground = context.fitBackground(imageClip.fitBackground)
             return .image(data)
         case let title as TitleSequence:
             var data = titleSequenceData(title, &context)
@@ -227,6 +252,8 @@ public enum KadrCoding {
             )
             data.effects = try effectsData(track.effects, at: track.name.map { "the track “\($0)”" } ?? "a track", &context)
             data.blendMode = context.blendMode(track.blendMode)
+            data.region = context.region(track.region)
+            data.fitBackground = context.fitBackground(track.fitBackground)
             return .track(data)
         default:
             throw PersistenceError.unsupportedClip(String(describing: type(of: clip)))
@@ -242,11 +269,15 @@ public enum KadrCoding {
                 clip = clip.freezeFrames(freezes.map { FreezeFrame(time: $0.time.time, duration: $0.duration.time) })
             }
             if let mode = try blendMode(from: v.blendMode) { clip = clip.blendMode(mode) }
+            if let r = v.region { clip = clip.placed(in: region(from: r)) }
+            if let f = try fitBackground(from: v.fitBackground) { clip = clip.fit(background: f) }
             return clip
         case let .image(i):
             var clip = try imageClip(from: i, context)
             for effect in try effects(from: i.effects, context) { clip = clip.effect(effect) }
             if let mode = try blendMode(from: i.blendMode) { clip = clip.blendMode(mode) }
+            if let r = i.region { clip = clip.placed(in: region(from: r)) }
+            if let f = try fitBackground(from: i.fitBackground) { clip = clip.fit(background: f) }
             return clip
         case let .title(t):
             var title = try titleSequence(from: t)
@@ -261,7 +292,30 @@ public enum KadrCoding {
             if t.opacityFactor != 1.0 { track = track.opacity(t.opacityFactor) }
             for effect in try effects(from: t.effects, context) { track = track.effect(effect) }
             if let mode = try blendMode(from: t.blendMode) { track = track.blendMode(mode) }
+            if let r = t.region { track = track.placed(in: region(from: r)) }
+            if let f = try fitBackground(from: t.fitBackground) { track = track.fit(background: f) }
             return track
+        }
+    }
+
+    static func region(from data: RegionData) -> Region {
+        Region(x: data.x, y: data.y, width: data.width, height: data.height).inset(by: data.inset ?? 0)
+    }
+
+    /// The fit `data` describes. A kind this version doesn't know is an error rather
+    /// than a clip that fills, which would open the project looking different.
+    static func fitBackground(from data: FitBackgroundData?) throws -> FitBackground? {
+        guard let data else { return nil }
+        switch data.kind {
+        case "clear": return .clear
+        case "color":
+            guard let color = data.color else {
+                throw PersistenceError.malformed("A fitted clip's background colour is missing.")
+            }
+            return .color(platformColor(from: color))
+        case "blur": return .blur(radius: data.radius ?? 0.04)
+        default:
+            throw PersistenceError.malformed("A clip is fitted with a background this version doesn't know: “\(data.kind)”.")
         }
     }
 
