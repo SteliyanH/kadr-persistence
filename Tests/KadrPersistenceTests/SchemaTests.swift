@@ -11,16 +11,23 @@ struct SchemaTests {
         try KadrCoding.encode(Video { VideoClip(url: .fixture("a.mov")) })
     }
 
-    @Test("A document says the lowest schema that holds it: 1 without effects, 2 with")
+    @Test("A document says the lowest schema that holds it: 1 plain, 2 with effects, 3 with freeze frames")
     func lowestSchemaIsStamped() throws {
         // A schema-1 reader can open a document without effects, so it stays 1. One
-        // with effects says 2, so that reader refuses it instead of dropping them.
+        // with effects says 2, so that reader refuses it instead of dropping them,
+        // and one with freeze frames says 3 for the same reason.
         #expect(try document().schema == 1)
         let withEffect = try KadrCoding.encode(Video {
             VideoClip(url: .fixture("a.mov")).crop(at: .center, size: .normalized(width: 0.5, height: 0.5))
         })
-        #expect(withEffect.schema == KadrDocument.currentSchema)
-        #expect(KadrDocument.currentSchema == 2)
+        #expect(withEffect.schema == 2)
+        let withFreeze = try KadrCoding.encode(Video {
+            VideoClip(url: .fixture("a.mov"))
+                .crop(at: .center, size: .normalized(width: 0.5, height: 0.5))
+                .freeze(at: 1, for: 1)
+        })
+        #expect(withFreeze.schema == KadrDocument.currentSchema)
+        #expect(KadrDocument.currentSchema == 3)
     }
 
     @Test("A document from the future is refused, not parsed on a best-effort basis")

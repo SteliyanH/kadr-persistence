@@ -79,8 +79,8 @@ Six things cannot be represented, and all six are reported rather than dropped:
 
 ## Effects
 
-kadr 1.5's effects are saved: kadr's crop (`CropEffect`) and mask (`MaskEffect`,
-through your `ImageStore`), and any effect that is an `IdentifiedEffect`, which
+kadr 1.5's effects are saved: kadr's crop (`CropEffect`), mask (`MaskEffect`,
+through your `ImageStore`) and, from kadr 1.6, shape mask (`ShapeMaskEffect`), and any effect that is an `IdentifiedEffect`, which
 names its type and encodes itself. To open your own effects, register them:
 
 ```swift
@@ -95,7 +95,9 @@ writes it back exactly as it was read.
 
 A document with effects says schema 2, so an app on 0.6, which would drop them
 without a word, refuses to open it. Every other document is still schema 1, which
-0.6 opens as before.
+0.6 opens as before. kadr 1.6's freeze frames, blend modes, regions, fitted clips and
+transparent backgrounds work the same way: a document with any of them says schema 3,
+which 0.7 refuses.
 
 ## Images
 
@@ -146,9 +148,9 @@ cannot destroy a project.
 ## What is stored
 
 Everything else. Clips (video, image, title, transition, and nested tracks), trims,
-speed and speed curves, filters **with their identities**, effects on clips, tracks
-and the composition, transforms, opacity and its animations, audio tracks with ramps
-and pitch algorithm, overlays, crop, captions, preset, and export quality.
+speed and speed curves, freeze frames, filters **with their identities**, effects on clips, tracks
+and the composition, transforms, opacity and its animations, blend modes, regions and fits, audio tracks with ramps
+and pitch algorithm, overlays, crop, captions, preset, export quality, and a transparent background.
 
 That list is enforced, not asserted: `CompletenessTests` reflects over each kadr
 type and fails when it grows a stored property this package hasn't been taught to
@@ -159,7 +161,7 @@ and it caught six missing fields on its first run.
 
 <!-- readme-snippets: skip -->
 ```swift
-.package(url: "https://github.com/SteliyanH/kadr-persistence.git", .upToNextMinor(from: "0.7.0"))
+.package(url: "https://github.com/SteliyanH/kadr-persistence.git", .upToNextMinor(from: "0.8.0"))
 ```
 
 > **Use `.upToNextMinor`, not `from:`.** `from:` means `.upToNextMajor`, and SwiftPM
@@ -169,7 +171,7 @@ and it caught six missing fields on its first run.
 
 ## Requirements
 
-Xcode 26 (Swift 6.2) · iOS 17 · macOS 14 · tvOS 17 · visionOS 1 · kadr 1.5+
+Xcode 26 (Swift 6.2) · iOS 17 · macOS 14 · tvOS 17 · visionOS 1 · kadr 1.6+
 
 ## Support
 

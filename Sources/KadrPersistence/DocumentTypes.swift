@@ -33,6 +33,17 @@ public struct TimeData: Codable, Sendable, Equatable {
     public var time: CMTime { CMTime(value: value, timescale: timescale) }
 }
 
+/// A frame held still partway through a clip: kadr's `FreezeFrame`. Added in 0.8.
+public struct FreezeFrameData: Codable, Sendable, Equatable {
+    public let time: TimeData
+    public let duration: TimeData
+
+    public init(time: TimeData, duration: TimeData) {
+        self.time = time
+        self.duration = duration
+    }
+}
+
 public struct TimeRangeData: Codable, Sendable, Equatable {
     public let start: TimeData
     public let duration: TimeData
@@ -78,6 +89,35 @@ public indirect enum SizeData: Codable, Sendable, Equatable {
 /// kadr's own `ColorComponents` drops alpha — it exists for chroma keying, where
 /// alpha is meaningless. A document cannot: a translucent title background is a
 /// design decision, and reopening it opaque is a visible regression.
+/// A ``Kadr/Region``: a part of the frame in fractions from the top left. Added in 0.8.
+public struct RegionData: Codable, Sendable, Equatable {
+    public init(x: Double, y: Double, width: Double, height: Double, inset: Double? = nil) {
+        self.x = x
+        self.y = y
+        self.width = width
+        self.height = height
+        self.inset = inset
+    }
+    public let x: Double
+    public let y: Double
+    public let width: Double
+    public let height: Double
+    /// The margin, in fractions of the frame's shorter side, when there is one.
+    public let inset: Double?
+}
+
+/// A ``Kadr/FitBackground``: what's drawn around a fitted clip. Added in 0.8.
+public struct FitBackgroundData: Codable, Sendable, Equatable {
+    public init(kind: String, color: ColorData? = nil, radius: Double? = nil) {
+        self.kind = kind
+        self.color = color
+        self.radius = radius
+    }
+    public let kind: String         // clear | color | blur
+    public let color: ColorData?    // color only
+    public let radius: Double?      // blur only
+}
+
 public struct ColorData: Codable, Sendable, Equatable {
 
     public init(
@@ -514,6 +554,18 @@ public struct VideoClipData: Codable, Sendable, Equatable {
     /// Effects, in order, when there are any. Added in 0.7; a document written with
     /// effects says schema 2, so an older reader refuses it instead of dropping them.
     public var effects: [EffectData]? = nil
+    /// Freeze frames, in the order they were added, when there are any. Added in 0.8;
+    /// a document written with them says schema 3, so an older reader refuses it
+    /// instead of dropping them.
+    public var freezeFrames: [FreezeFrameData]? = nil
+    /// How the clip mixes with the layers below it, a `BlendMode` raw value, when it
+    /// has one. Added in 0.8, with schema 3.
+    public var blendMode: String? = nil
+    /// The part of the frame it's placed in, when it's in one. Added in 0.8, with schema 3.
+    public var region: RegionData? = nil
+    /// What's drawn around it when it's fitted into its frame, when it is. Added in
+    /// 0.8, with schema 3.
+    public var fitBackground: FitBackgroundData? = nil
 }
 
 public struct ImageClipData: Codable, Sendable, Equatable {
@@ -555,6 +607,14 @@ public struct ImageClipData: Codable, Sendable, Equatable {
     /// Effects, in order, when there are any. Added in 0.7; a document written with
     /// effects says schema 2, so an older reader refuses it instead of dropping them.
     public var effects: [EffectData]? = nil
+    /// How the clip mixes with the layers below it, a `BlendMode` raw value, when it
+    /// has one. Added in 0.8, with schema 3.
+    public var blendMode: String? = nil
+    /// The part of the frame it's placed in, when it's in one. Added in 0.8, with schema 3.
+    public var region: RegionData? = nil
+    /// What's drawn around it when it's fitted into its frame, when it is. Added in
+    /// 0.8, with schema 3.
+    public var fitBackground: FitBackgroundData? = nil
 }
 
 public struct TitleSequenceData: Codable, Sendable, Equatable {
@@ -633,6 +693,14 @@ public struct TrackData: Codable, Sendable, Equatable {
     /// Effects, in order, when there are any. Added in 0.7; a document written with
     /// effects says schema 2, so an older reader refuses it instead of dropping them.
     public var effects: [EffectData]? = nil
+    /// How the track's clips mix with the layers below them, a `BlendMode` raw
+    /// value, when it has one. Added in 0.8, with schema 3.
+    public var blendMode: String? = nil
+    /// The part of the frame it's placed in, when it's in one. Added in 0.8, with schema 3.
+    public var region: RegionData? = nil
+    /// What's drawn around it when it's fitted into its frame, when it is. Added in
+    /// 0.8, with schema 3.
+    public var fitBackground: FitBackgroundData? = nil
 }
 
 /// A clip, tagged by kind.
@@ -804,6 +872,10 @@ public struct VideoData: Codable, Sendable, Equatable {
     /// Effects, in order, when there are any. Added in 0.7; a document written with
     /// effects says schema 2, so an older reader refuses it instead of dropping them.
     public var effects: [EffectData]? = nil
+    /// Whether the composition exports with a transparent background
+    /// (kadr 1.6's `transparentBackground()`), when it does. Added in 0.8, with
+    /// schema 3, so an older reader refuses the document instead of making it opaque.
+    public var transparent: Bool? = nil
 }
 
 /// A saved composition.
@@ -823,7 +895,11 @@ public struct KadrDocument: Codable, Sendable, Equatable {
     /// Schema 2 (0.7) adds effects. A document is written as schema 2 only when it
     /// holds effects, which a schema-1 reader would otherwise drop without a word;
     /// every other document is still written as schema 1.
-    public static let currentSchema = 2
+    ///
+    /// Schema 3 (0.8) adds kadr 1.6's freeze frames, blend modes, regions and fitted
+    /// clips, and transparent backgrounds, on the same terms: only a document
+    /// holding one is written as schema 3.
+    public static let currentSchema = 3
 
     public let schema: Int
     public let video: VideoData

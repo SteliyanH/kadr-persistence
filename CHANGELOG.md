@@ -6,6 +6,37 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-26
+
+### Added
+
+- **Freeze frames are saved.** kadr 1.6's `VideoClip.freeze(at:for:)` holds are
+  written as `freezeFrames` on the clip and restored with `freezeFrames(_:)`. A
+  document holding one says schema 3, so 0.7, which would drop them, refuses it;
+  every other document keeps the schema it had. A 2-to-3 migration step is
+  registered (the identity: schema 3 only adds).
+- **Blend modes are saved.** kadr 1.6's `.blendMode(_:)` on a `VideoClip`,
+  `ImageClip` or `Track` is written as `blendMode` and restored. Like a freeze
+  frame, it makes the document schema 3. A mode this version of kadr doesn't know
+  fails to open with `PersistenceError.malformed` instead of opening as normal.
+- **Regions and fits are saved.** kadr 1.6's `.placed(in:)` and
+  `.fit(background:)` on a `VideoClip`, `ImageClip` or `Track` are written as
+  `region` (`x`, `y`, `width`, `height`, and `inset` when there is one) and
+  `fitBackground` (`kind`: `clear`, `color` with a `color`, or `blur` with a
+  `radius`), and restored. Either makes the document schema 3. A fit kind this
+  version doesn't know fails as `PersistenceError.malformed`. `Split` and `Grid`
+  are saved as the Tracks they make.
+- **Shape masks open.** `EffectRegistry.standard` registers kadr 1.6's
+  `ShapeMaskEffect`, so `.mask(.circle)` and the other shapes come back without
+  registering anything. It is an effect, so it needs only schema 2.
+- **Transparent backgrounds are saved.** kadr 1.6's `transparentBackground()` is
+  written as `"transparent": true` on the composition and restored. It makes the
+  document schema 3, so 0.7 refuses it instead of opening it opaque.
+
+### Changed
+
+- Requires kadr 1.6.
+
 ## [0.7.0] - 2026-12-10
 
 Requires kadr 1.5.

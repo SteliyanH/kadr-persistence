@@ -10,8 +10,7 @@ let package = Package(
         .library(name: "KadrPersistence", targets: ["KadrPersistence"]),
     ],
     dependencies: [
-        // Until kadr 1.5 is released: effects need its API. Switch to from: "1.5.0" before releasing.
-        .package(url: "https://github.com/SteliyanH/kadr.git", from: "1.5.0"),
+        .package(url: "https://github.com/SteliyanH/kadr.git", from: "1.6.0"),
     ],
     targets: [
         .target(
