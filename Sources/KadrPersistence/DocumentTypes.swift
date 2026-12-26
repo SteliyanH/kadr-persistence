@@ -872,6 +872,10 @@ public struct VideoData: Codable, Sendable, Equatable {
     /// Effects, in order, when there are any. Added in 0.7; a document written with
     /// effects says schema 2, so an older reader refuses it instead of dropping them.
     public var effects: [EffectData]? = nil
+    /// Whether the composition exports with a transparent background
+    /// (kadr 1.6's `transparentBackground()`), when it does. Added in 0.8, with
+    /// schema 3, so an older reader refuses the document instead of making it opaque.
+    public var transparent: Bool? = nil
 }
 
 /// A saved composition.
@@ -893,7 +897,8 @@ public struct KadrDocument: Codable, Sendable, Equatable {
     /// every other document is still written as schema 1.
     ///
     /// Schema 3 (0.8) adds kadr 1.6's freeze frames, blend modes, regions and fitted
-    /// clips, on the same terms: only a document holding one is written as schema 3.
+    /// clips, and transparent backgrounds, on the same terms: only a document
+    /// holding one is written as schema 3.
     public static let currentSchema = 3
 
     public let schema: Int

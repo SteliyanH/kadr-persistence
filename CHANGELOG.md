@@ -27,6 +27,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - **Shape masks open.** `EffectRegistry.standard` registers kadr 1.6's
   `ShapeMaskEffect`, so `.mask(.circle)` and the other shapes come back without
   registering anything. It is an effect, so it needs only schema 2.
+- **Transparent backgrounds are saved.** kadr 1.6's `transparentBackground()` is
+  written as `"transparent": true` on the composition and restored. It makes the
+  document schema 3, so 0.7 refuses it instead of opening it opaque.
+
+### Changed
+
+- Requires kadr 1.6.
 
 ## [0.7.0] - 2026-12-10
 

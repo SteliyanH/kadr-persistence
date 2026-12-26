@@ -50,7 +50,7 @@ struct CompletenessTests {
     func videoIsComplete() {
         check(
             Video { VideoClip(url: URL(fileURLWithPath: "/tmp/a.mov")) },
-            encoded: ["clips", "audioTracks", "preset", "overlays", "crop", "quality", "captions", "effects"],
+            encoded: ["clips", "audioTracks", "preset", "overlays", "crop", "quality", "captions", "effects", "isTransparent"],
             deliberatelyNotEncoded: [
                 // Code, not data. Reported as Lossy rather than dropped.
                 "multiInputCompositor",
