@@ -31,8 +31,9 @@ public enum KadrCoding {
         var lost: [Lossy] = []
         /// Whether anything saved an effect, which makes the document schema 2.
         var savesEffects = false
-        /// Whether anything saved a kadr 1.6 feature (a freeze frame or a blend
-        /// mode), which makes the document schema 3.
+        /// Whether anything saved a kadr 1.6 feature (a freeze frame, a blend
+        /// mode, a region, a fit or a transparent background), which makes the
+        /// document schema 3.
         var savesSchema3 = false
 
         /// `mode`'s raw value, noting that it needs schema 3; `nil` for none.
@@ -184,6 +185,10 @@ public enum KadrCoding {
             captions: video.captions.map { CaptionData(text: $0.text, timeRange: TimeRangeData($0.timeRange)) }
         )
         data.effects = try effectsData(video.effects, at: "the composition", &context)
+        if video.isTransparent {
+            data.transparent = true
+            context.savesSchema3 = true
+        }
         return data
     }
 
@@ -192,6 +197,9 @@ public enum KadrCoding {
         var video = Video { for clip in clips { clip } }
         video = video.preset(preset(from: data.preset))
         video = video.quality(quality(from: data.quality))
+        if data.transparent == true {
+            video = video.transparentBackground()
+        }
         if !data.audioTracks.isEmpty {
             let tracks = try data.audioTracks.map(audioTrack(from:))
             video = video.audio { for track in tracks { track } }
